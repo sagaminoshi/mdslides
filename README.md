@@ -1,68 +1,124 @@
 # mdslides
-
-Markdown から 16:9（1280×720 px）のスライドの HTML と PDF を作るツールです。
-数式は同梱の KaTeX で組み、PDF は Edge か Chrome の印刷機能で出力します。
+Markdown で書いた原稿から、16:9（1280×720 px）のスライドの PDF と HTML を作るツールです。数式は KaTeX で表示し、PDF は Edge か Chrome の印刷機能で作ります。
 
 ## 必要なもの
 - Python 3.10 以降と [uv](https://docs.astral.sh/uv/)
-- [pandoc](https://pandoc.org/)（PATH を通す）
+- [pandoc](https://pandoc.org/)（PATH を通しておく）
 - Microsoft Edge か Google Chrome
-- beamer テーマで和文を Noto Sans JP で組む場合は、Noto Sans JP（Windows の追加フォント）
+- Noto Sans JP（beamer テーマだけで使う。ない場合、和文は游ゴシックで表示される）
 
-## 入れ方と使い方
+## インストール
 ```
-uv tool install git+https://github.com/<アカウント>/mdslides
-mdslides talk.md                      # talk.html と talk.pdf を作る
+uv tool install git+https://github.com/sagaminoshi/mdslides
+```
+
+インストールせずに試す場合は、このリポジトリをクローンし、リポジトリのフォルダで次のコマンドを実行します。
+
+```
+uv run mdslides examples/example.md
+```
+
+## 使い方
+```
+mdslides talk.md
+```
+
+talk.md と同じフォルダに talk.pdf と talk.html ができます。HTML には CSS と画像が埋め込まれるので、HTML のファイル 1 つで開けます。
+
+ほかの使い方の例です。
+
+```
 mdslides talk.md --theme beamer -o talk_beamer.pdf
-mdslides a.md b.md --theme report --png   # 複数の原稿をまとめて。確認用の PNG も作る
+mdslides a.md b.md --png
 ```
-
-入れずに試すときは、このリポジトリで `uv run mdslides examples/example.md` を実行します。
 
 | オプション | 内容 |
 |---|---|
-| `--theme default` | 白地に紺の見出し。右上に章の名前、下に資料の名前とページ番号 |
-| `--theme beamer` | Beamer の標準の青と、infolines 風のページの下の 3 つの箱（著者、資料の名前、日付とページ番号） |
-| `--theme report` | 技術報告書の体裁。紺の見出しと罫線、章の扉（`section`）、工程の図（`.flow`、`.roadmap`）、囲み（`.box`） |
-| `-o PATH` | PDF の出力先（原稿が 1 つのときだけ）。HTML は同じ名前の `.html` で出る |
-| `--author`、`--date` | Markdown の `author`、`date` の指定より優先する |
-| `--html-only` | HTML だけを作る |
-| `--png` | 確認用に、1 枚ずつの PNG を `<PDF の名前>_png/` に作る |
+| `--theme 名前` | テーマを選ぶ（`default`、`beamer`、`report`）。省略すると `default` |
+| `-o パス` | PDF の出力先。HTML は同じ名前で拡張子が `.html` のファイルになる。原稿が 1 つのときだけ使える |
+| `--author 名前`、`--date 日付` | 原稿の `author`、`date` の代わりに使う |
+| `--html-only` | HTML だけを作り、PDF は作らない |
+| `--png` | 確認用に、スライド 1 枚ずつの PNG を `PDF の名前_png` フォルダに作る |
 
-ブラウザの場所は、環境変数 `SLIDES_BROWSER` でも指定できます。
+Edge と Chrome が見つからない場合は、環境変数 `SLIDES_BROWSER` にブラウザの実行ファイルのパスを指定します。
 
-中身がページの下の帯にかかるか右にはみ出したスライドと、組めなかった数式は、ページ番号を報告し、終了コード 1 で終わります。
+スライドの中身がフッターに重なるか右端からはみ出した場合と、数式にエラーがある場合は、そのページ番号が表示されます。このときも PDF は作られますが、終了コードは 1 になります。
 
-## Markdown の書き方
-[examples/example.md](examples/example.md) に一通りの例があります。
+## テーマ
+| テーマ | 見た目 |
+|---|---|
+| `default` | 白地に紺の見出し。右上に章の名前、下に資料の名前とページ番号を表示する |
+| `beamer` | LaTeX の Beamer の標準の青。下に著者、資料の名前、日付とページ番号の 3 つの帯を表示する |
+| `report` | 技術報告書の体裁。紺の見出しと罫線、章の扉、工程の図、枠で囲んだ強調を使える |
 
-- 行頭の `---` だけの行でスライドを区切る（コードブロックの中の `---` は区切りにしない）
-- 1 枚目に `<!-- deck: 資料の名前 -->`、`<!-- author: 名前 -->`、`<!-- date: 日付 -->` を書く
-- スライドの中に `<!-- class: title -->` のように書くと、そのスライドにクラスが付く
-  - `title`（表紙）、`divider`（章の扉）
-  - 入りきらないとき：`snug`（文字を小さく）、`tight`（行間も狭く）、`dense`
-  - 余白を広げるとき：`loose`、`airy`、`airy2`、`airy3`
-- `<!-- section: 章の名前 -->` で、そのスライドから先の右上に章の名前を出す（default テーマのみ）
-- 定義・定理の囲みは `::: {.thm .def}` と `::: {.thm}`、見出しは `[…]{.name}`
-- 発表メモは HTML コメントで書く（PDF には出ない）
-- 画像は Markdown のファイルからの相対パスで書き、HTML に埋め込まれる
-- 段落の直後に空行なしで箇条書きを書ける。入れ子の箇条書きは 2 文字の字下げで書ける
-- 行頭から書いたインラインの `<svg>` は、そのまま HTML に出る
+## 原稿の書き方
+次の原稿は、表紙と本文の 2 枚のスライドになります。ほかの書き方の例は [examples/example.md](examples/example.md) にあります。
 
-### report テーマの違い
-report テーマは Python-Markdown 向けに書いた原稿と同じに組むため、pandoc の読み方を次のように変えています。
-- HTML のブロックの中は、`<div class="cols" markdown="1">` のように `markdown="1"` を付けたときだけ Markdown として読む
-- 画像だけの段落を図（`<figure>`）にしない。図に説明を付けるときは `<figure>` と `<figcaption>` を直接書く
-- 行頭の `(a)` や `a.` を番号付きの箇条書きにしない
+```markdown
+<!-- deck: 資料の名前 -->
+<!-- author: 著者の名前 -->
+<!-- date: 2027/01/01 -->
+<!-- class: title -->
+
+# 資料のタイトル
+
+---
+
+# スライドの見出し
+
+- 箇条書き
+- 文中の数式は $E = mc^2$ のように書く
+
+<!-- 発表メモは HTML のコメントで書く。PDF には出ない -->
+```
+
+- スライドは `---` だけの行で区切ります。コードブロックの中の `---` は区切りになりません。
+- `deck`、`author`、`date` に書いた資料の名前、著者、日付は、フッターに表示されます。
+- 画像のパスは、原稿のファイルから見た相対パスで書きます。
+- 箇条書きは、段落の直後に空行を入れずに始められます。入れ子の箇条書きは 2 文字下げて書きます。
+- 行の先頭から書いた `<svg>` の図は、そのまま HTML に出力されます。
+
+### スライドのクラス
+スライドの中に `<!-- class: snug -->` のように書くと、そのスライドの見た目を変えられます。default テーマと beamer テーマでは、次のクラスを使えます。
+
+| クラス | 使う場面 |
+|---|---|
+| `title` | 表紙 |
+| `divider` | 章の扉 |
+| `snug` | 中身が入りきらないとき。本文の文字を 22px にし、行間を狭める |
+| `tight` | `snug` でも入りきらないとき |
+| `dense` | 表の行が多くて入りきらないとき。表の文字を小さくし、行の高さを詰める |
+| `loose` | 中身が少ないとき。文字と行間を広げる |
+| `airy`、`airy2`、`airy3` | 余白が残るとき。文字の大きさは変えずに、行や囲みの間隔を広げる。数字が大きいほど広い |
+
+default テーマでは、`<!-- section: 章の名前 -->` と書くと、そのスライドから後のスライドの右上に章の名前が表示されます。
+
+### 定義と定理の囲み
+定義は `::: {.thm .def}`、定理は `::: {.thm}` で囲みます。囲みの見出しは `[…]{.name}` で書き、行末に空白を 2 つ置いて改行します。
+
+```markdown
+::: {.thm .def}
+[定義 1]{.name}  
+$H_2(x) = -x\log_2 x-(1-x)\log_2(1-x)$
+:::
+```
+
+### report テーマで書くときの注意
+report テーマは、Python-Markdown 向けに書いた原稿をそのまま変換できるように、pandoc の読み方を次のように変えています。
+
+- HTML のブロックの中は、`<div class="cols" markdown="1">` のように `markdown="1"` を付けたときだけ Markdown として読みます。
+- 画像だけの段落は図（`<figure>`）になりません。図に説明を付けるときは、`<figure>` と `<figcaption>` を直接書きます。
+- 行頭の `(a)` や `a.` は、番号付きの箇条書きになりません。
 
 ## beamer テーマの和文フォント
-Windows の Noto Sans JP は可変フォントで、そのままでは Chromium が PDF に Type3 フォントで埋め込みます。
-そのため mdslides は、初回に太さ 400 と 700 の固定のフォントを `~/.cache/mdslides/fonts/` に作ります（約 11 MB）。
-出力する HTML はこのフォントのファイルを参照するので、HTML を別の PC で開くと和文は游ゴシックで表示されます。PDF にはフォントが埋め込まれます。
+Windows の Noto Sans JP は太さを変えられる可変フォントで、そのまま使うと Chrome と Edge は PDF に Type3 フォントとして埋め込みます。これを避けるため、mdslides は最初に実行したときに、太さ 400 と 700 のフォントのファイルを `~/.cache/mdslides/fonts/` に作ります（約 11 MB）。
 
-## 同梱しているもの
-- KaTeX 0.16.11 の JS と CSS（`src/mdslides/katex/`、MIT License。[LICENSE](src/mdslides/katex/LICENSE)）
-- KaTeX のフォント（`src/mdslides/katex/fonts/`、SIL Open Font License 1.1。[OFL.txt](src/mdslides/katex/fonts/OFL.txt)）
+HTML はこのフォントのファイルを参照するので、別の PC で開くと和文は游ゴシックで表示されます。PDF にはフォントが埋め込まれるので、どの PC でも同じに表示されます。
 
 ## ライセンス
-mdslides のコードと CSS は MIT License です（[LICENSE](LICENSE)）。同梱している KaTeX は、前の節に書いたそれぞれのライセンスに従います。
+mdslides のコードと CSS は MIT License です（[LICENSE](LICENSE)）。同梱している KaTeX 0.16.11 には、次のライセンスが適用されます。
+
+| ファイル | ライセンス |
+|---|---|
+| JS と CSS（`src/mdslides/katex/`） | MIT License（[LICENSE](src/mdslides/katex/LICENSE)） |
+| フォント（`src/mdslides/katex/fonts/`） | SIL Open Font License 1.1（[OFL.txt](src/mdslides/katex/fonts/OFL.txt)） |
