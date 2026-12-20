@@ -3,6 +3,8 @@ name = "mdslides"
 version = "0.1.0"
 description = "Markdown から 16:9 のスライドの HTML と PDF を作る（pandoc と Edge / Chrome を使う）"
 readme = "README.md"
+license = "MIT AND OFL-1.1"
+license-files = ["LICENSE", "src/mdslides/katex/LICENSE", "src/mdslides/katex/fonts/OFL.txt"]
 requires-python = ">=3.10"
 dependencies = [
     "fonttools>=4.40",  # beamer テーマで、可変フォントの Noto Sans JP から太さを固定したフォントを作る

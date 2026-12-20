@@ -61,4 +61,8 @@ Windows の Noto Sans JP は可変フォントで、そのままでは Chromium 
 出力する HTML はこのフォントのファイルを参照するので、HTML を別の PC で開くと和文は游ゴシックで表示されます。PDF にはフォントが埋め込まれます。
 
 ## 同梱しているもの
-- KaTeX 0.16.11（`src/mdslides/katex/`、MIT License。[LICENSE](src/mdslides/katex/LICENSE)）
+- KaTeX 0.16.11 の JS と CSS（`src/mdslides/katex/`、MIT License。[LICENSE](src/mdslides/katex/LICENSE)）
+- KaTeX のフォント（`src/mdslides/katex/fonts/`、SIL Open Font License 1.1。[OFL.txt](src/mdslides/katex/fonts/OFL.txt)）
+
+## ライセンス
+mdslides のコードと CSS は MIT License です（[LICENSE](LICENSE)）。同梱している KaTeX は、前の節に書いたそれぞれのライセンスに従います。
