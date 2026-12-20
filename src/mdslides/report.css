@@ -1,0 +1,705 @@
+/* 技術報告書の体裁（mdslides --theme report）．1 ページ = 1280×720 px（16:9）．
+   紺の見出しと罫線，章の扉は section クラス，強調の囲みは .box，工程の図は .flow や .roadmap で書く．
+   元は Python-Markdown 用に作ったので，pandoc の implicit_figures を切って使う（mdslides の THEMES を参照）． */
+:root {
+  --ink: #1a1a1a;
+  --muted: #555555;
+  --accent: #1b365d;       /* 濃い紺（見出し・強調・表の罫線） */
+  --accent-soft: #e8edf4;  /* 紺の薄い地（表の見出し、囲み、章の扉） */
+  --surface: #f4f5f7;      /* 無彩色の薄いグレー */
+  --rule: #c5c9ce;
+  --rule-strong: #1b365d;
+  --warn-border: #8b2635;  /* 落ち着いた臙脂（危険側条件の枠用） */
+  --warn-bg: #faf6f6;
+  --bg: #ffffff;
+}
+
+@page {
+  size: 1280px 720px;
+  margin: 0;
+}
+
+/* Bahnschrift の ÷ × ± = + − は小さく、÷ が + に見える。これらの記号だけ Segoe UI で描く（unicode-range）。
+   本文の font-family の先頭に置く */
+@font-face {
+  font-family: "Slide Operators";
+  src: local("Segoe UI"), local("Yu Gothic Medium");
+  font-weight: 100 900;
+  unicode-range: U+002B, U+003D, U+00B1, U+00D7, U+00F7, U+2212;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  /* 欧文・数字を先に、和文を後に置く（和欧混植）。IBM Plex がなければ Windows 標準の Bahnschrift と游ゴシック */
+  font-family: "Slide Operators", "IBM Plex Sans", "Bahnschrift", "IBM Plex Sans JP", "Yu Gothic Medium", "Yu Gothic", "Meiryo", sans-serif;
+  /* 太さは標準のまま。和文は游ゴシックの中太（Medium）を指定して、細く掠れるのを防ぐ。
+     Bahnschrift の標準の太さは和文より重く見えるので、本文は 300 にする（和文は中太の1種類なので変わらない）。
+     太字（700）との差で、表の強調が効く */
+  font-weight: 300;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.slide {
+  position: relative;
+  box-sizing: border-box;
+  width: 1280px;
+  height: 720px;
+  padding: 40px 64px 56px;
+  overflow: hidden;
+  break-after: page;
+  font-size: 22px;
+  line-height: 1.5;
+  /* 日本語を文節で改行する（語の途中や数字と単位の間で折り返さない。Chromium 119 以降） */
+  word-break: auto-phrase;
+}
+
+.slide:last-of-type {
+  break-after: auto;
+}
+
+/* 見出し：紺の文字＋太い下線 */
+h1 {
+  margin: 0 0 20px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--accent);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--accent);
+}
+
+h2 {
+  margin: 14px 0 8px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+h3 {
+  margin: 12px 0 8px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+p {
+  margin: 8px 0;
+}
+
+p.lead {
+  margin: 10px 0 14px;
+  padding: 12px 18px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  font-size: 22px;
+  line-height: 1.55;
+}
+
+ul,
+ol {
+  margin: 8px 0;
+  padding-left: 1.3em;
+}
+
+li {
+  margin: 5px 0;
+}
+
+li > ul,
+li > ol {
+  margin: 2px 0;
+}
+
+strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+code {
+  font-family: "IBM Plex Mono", "Consolas", "Cascadia Mono", monospace;
+  font-size: 0.9em;
+  background: var(--surface);
+  padding: 1px 4px;
+  border: 1px solid #e0e3e7;
+}
+
+pre {
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+/* 数式：大きく、中央に、地色つきで */
+.formula {
+  margin: 14px 0;
+  padding: 14px 24px;
+  border: 1px solid var(--rule);
+  border-left: 6px solid var(--accent);
+  background: var(--accent-soft);
+  font-family: "Cambria Math", "Cambria", "Times New Roman", "Yu Gothic Medium", "Yu Gothic", serif;
+  font-size: 32px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--ink);
+}
+
+.formula sub,
+.formula sup {
+  font-size: 0.6em;
+  line-height: 0;
+}
+
+/* 式の記号の意味：囲みの中、式の下に、本文の書体で小さく添える */
+/* 平均を表す θ̄（θ に結合文字の上線 U+0304 を付けたもの。PDF から文字を抜き出しても上線が残る）。
+   本文の書体では上線が θ に重なるので、数式と同じ書体で描く */
+.bar {
+  font-family: "Cambria Math", "Cambria", "Times New Roman", serif;
+}
+
+/* 記号の説明（.where）を伴う数式は、式も説明も左にそろえる */
+.formula:has(.where) {
+  text-align: left;
+}
+
+.formula .where {
+  display: block;
+  margin-top: 6px;
+  font-family: "Slide Operators", "IBM Plex Sans", "Bahnschrift", "IBM Plex Sans JP", "Yu Gothic Medium", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 21px;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--ink);
+}
+
+.formula .where sub,
+.formula .where sup {
+  font-size: 0.75em;
+}
+
+/* 表：三線表（上下の太線＋紺の見出し行）。幅いっぱいに広げる */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 19px;
+  line-height: 1.4;
+  border-top: 2px solid var(--rule-strong);
+  border-bottom: 2px solid var(--rule-strong);
+}
+
+th,
+td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--rule-strong);
+}
+
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 図 */
+img {
+  max-width: 100%;
+  max-height: 500px;
+  display: block;
+  margin: 6px auto;
+}
+
+/* 2段組み */
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  align-items: start;
+}
+
+.cols.wide-left {
+  grid-template-columns: 3fr 2fr;
+}
+
+.cols.wide-right {
+  grid-template-columns: 2fr 3fr;
+}
+
+/* 3列比較 */
+.cols.three {
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 28px;
+}
+
+.cols.three h3 {
+  margin: 0 0 8px;
+}
+
+.cols.three img {
+  max-height: 300px;
+  margin: 4px 0 8px;
+  border: 1px solid var(--rule);
+}
+
+/* 図の下に置く色の尺度：中央に、説明とともに */
+.scale-bar {
+  margin: 8px 0 4px;
+  text-align: center;
+}
+
+.scale-bar img {
+  width: 420px;
+  max-height: none;
+  margin: 0 auto;
+}
+
+.scale-bar .note {
+  margin: 2px 0 0;
+}
+
+/* 図を横に並べる：1枚ずつ間隔を空け、それぞれの真下に説明を置く */
+.panels {
+  display: flex;
+  justify-content: center;
+  gap: 44px;
+  margin: 6px 0 4px;
+}
+
+.panels figure {
+  margin: 0;
+  width: 250px;
+}
+
+.panels img {
+  width: 100%;
+  max-height: none;
+  margin: 0;
+}
+
+/* ケース（行）× 段階（列）で図を並べる。左端にケース名、上端に段階の名前 */
+.stagegrid {
+  display: grid;
+  grid-template-columns: auto repeat(3, 148px);
+  gap: 6px 14px;
+  align-items: center;
+  justify-content: start;
+  margin: 4px 0;
+}
+
+.stagegrid .head {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+}
+
+.stagegrid .lab {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.stagegrid figure {
+  margin: 0;
+}
+
+.stagegrid img {
+  display: block;
+  width: 100%;
+  max-height: none;
+  margin: 0;
+}
+
+.stagegrid figcaption {
+  margin-top: 2px;
+  font-size: 17px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* 6枚を1列に並べる場合 */
+.panels.six {
+  gap: 22px;
+}
+
+.panels.six figure {
+  width: 166px;
+}
+
+.panels figcaption {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.cols.three p {
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+/* 引用した図：画像の一部だけを枠の中に表示し（.crop）、真下に説明を置く。枠の高さをそろえて説明の位置を合わせる */
+.shot-lead {
+  margin: 4px 0 6px;
+  min-height: 2.9em;
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+.shots {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.shots figure {
+  margin: 0;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.shots .frame {
+  height: 142px;
+  display: flex;
+  align-items: center;
+}
+
+.shots .crop {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* 引用図の中の、内容と関係ない元のソフトの表示（例：右上の "SUBCASE:"）を黒く覆う。元の画像ファイルは変えない */
+.shots .crop .mask {
+  position: absolute;
+  z-index: 1;
+  background: #000;
+}
+
+.shots .crop img {
+  position: absolute;
+  display: block;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+
+.shots figcaption {
+  margin-top: 6px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+/* 囲み：四方実線の枠 */
+.box {
+  margin: 10px 0;
+  padding: 12px 18px;
+  border: 1px solid var(--rule-strong);
+  background: var(--accent-soft);
+}
+
+.box.warn {
+  border: 1.5px solid var(--warn-border);
+  background: var(--warn-bg);
+}
+
+.box.warn h3 {
+  border-left-color: var(--warn-border);
+  color: var(--warn-border);
+}
+
+.box.ok {
+  border: 1px solid var(--accent);
+  background: #f5f7fa;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* 処理の流れ：ブロック図風 */
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 18px;
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.flow .stage {
+  padding: 10px 14px;
+  border: 1.5px solid var(--rule-strong);
+  background: var(--bg);
+  text-align: center;
+}
+
+.flow .stage-col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  flex: 1;
+}
+
+.flow .stage.base {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.flow .stage.input,
+.flow .stage.output {
+  background: var(--accent-soft);
+  border-color: var(--rule-strong);
+  text-align: left;
+}
+
+.flow .stage.eval {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.flow .stage.eval b {
+  color: #ffffff;
+}
+
+.flow .arrow {
+  font-size: 26px;
+  color: var(--accent);
+}
+
+.flow .down {
+  text-align: center;
+  color: var(--accent);
+  line-height: 1;
+}
+
+/* 文字の多いスライド（原則として使わない） */
+.slide.small {
+  font-size: 18px;
+}
+
+.slide.small table {
+  font-size: 16px;
+}
+
+.slide.terms td:first-child,
+.slide.keep-label td:first-child,
+.slide.keep-ends td:first-child,
+.slide.keep-ends td:last-child {
+  white-space: nowrap;
+}
+
+/* 中身の少ないページ：文字と行間を大きくして、紙面の余白を埋める */
+.slide.loose {
+  font-size: 24px;
+  line-height: 1.85;
+}
+
+.slide.loose li {
+  margin: 14px 0;
+}
+
+.slide.loose p {
+  margin: 14px 0;
+}
+
+.slide.loose h3 {
+  margin: 26px 0 12px;
+  font-size: 24px;
+}
+
+.slide.loose table {
+  font-size: 21px;
+  line-height: 1.5;
+  margin: 18px 0;
+}
+
+.slide.loose th,
+.slide.loose td {
+  padding: 12px 14px;
+}
+
+.slide.loose .formula {
+  margin: 26px 0;
+}
+
+.slide.loose .note {
+  font-size: 17px;
+}
+
+.slide.loose .flow {
+  font-size: 23px;
+  gap: 16px;
+  margin: 30px 0 34px;
+}
+
+.slide.loose .flow .stage {
+  padding: 16px 18px;
+}
+
+.slide.loose .flow .stage-col {
+  gap: 14px;
+}
+
+/* 数理モデルの定型の枠（変数・目的・制約） */
+.model {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  margin: 14px 0 18px;
+  border: 1px solid var(--rule);
+  border-left: 6px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.model > div {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.6;
+}
+
+.model > div:nth-last-child(-n + 2) {
+  border-bottom: none;
+}
+
+.model .key {
+  font-weight: 700;
+  color: var(--accent);
+  font-family: "Cambria Math", "Cambria", "Times New Roman", "Yu Gothic Medium", serif;
+  font-size: 1.05em;
+}
+
+.model .math {
+  font-family: "Cambria Math", "Cambria", "Times New Roman", "Yu Gothic Medium", serif;
+}
+
+.model sub {
+  font-size: 0.65em;
+  line-height: 0;
+}
+
+/* 章扉の全体の流れ（今の章を強調） */
+.roadmap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 36px;
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.roadmap .step {
+  flex: 1;
+  padding: 12px 10px;
+  border: 1.5px solid var(--rule);
+  background: var(--bg);
+  color: var(--muted);
+  text-align: center;
+}
+
+.roadmap .step.now {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* 5つ並べる場合（Appendix の章扉）：箱の中が3行にならないよう、文字と余白を少し詰める */
+.roadmap.five .step {
+  font-size: 16px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.roadmap .arrow {
+  color: var(--accent);
+  font-size: 22px;
+}
+
+/* 表紙：左帯＋白背景 */
+.slide.title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px 96px;
+  background: var(--bg);
+  border-left: 18px solid var(--accent);
+}
+
+.slide.title h1 {
+  border: none;
+  border-bottom: 2px solid var(--rule-strong);
+  padding-bottom: 16px;
+  font-size: 44px;
+  margin-bottom: 16px;
+  color: var(--accent);
+}
+
+.slide.title p {
+  font-size: 24px;
+  color: var(--muted);
+}
+
+/* 章の扉：薄い紺の地で区切りを見せる */
+.slide.section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 96px;
+  background: var(--accent-soft);
+  border-left: 12px solid var(--accent);
+}
+
+.slide.section h1 {
+  border: none;
+  font-size: 40px;
+  color: var(--accent);
+}
+
+/* ページ下部 */
+footer {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  bottom: 16px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.slide.title footer {
+  display: none;
+}

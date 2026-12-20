@@ -14,6 +14,7 @@ Markdown から 16:9（1280×720 px）のスライドの HTML と PDF を作る�
 uv tool install git+https://github.com/<アカウント>/mdslides
 mdslides talk.md                      # talk.html と talk.pdf を作る
 mdslides talk.md --theme beamer -o talk_beamer.pdf
+mdslides a.md b.md --theme report --png   # 複数の原稿をまとめて。確認用の PNG も作る
 ```
 
 入れずに試すときは、このリポジトリで `uv run mdslides examples/example.md` を実行します。
@@ -22,15 +23,20 @@ mdslides talk.md --theme beamer -o talk_beamer.pdf
 |---|---|
 | `--theme default` | 白地に紺の見出し。右上に章の名前、下に資料の名前とページ番号 |
 | `--theme beamer` | Beamer の標準の青と、infolines 風のページの下の 3 つの箱（著者、資料の名前、日付とページ番号） |
-| `-o PATH` | PDF の出力先。HTML は同じ名前の `.html` で出る |
+| `--theme report` | 技術報告書の体裁。紺の見出しと罫線、章の扉（`section`）、工程の図（`.flow`、`.roadmap`）、囲み（`.box`） |
+| `-o PATH` | PDF の出力先（原稿が 1 つのときだけ）。HTML は同じ名前の `.html` で出る |
 | `--author`、`--date` | Markdown の `author`、`date` の指定より優先する |
+| `--html-only` | HTML だけを作る |
+| `--png` | 確認用に、1 枚ずつの PNG を `<PDF の名前>_png/` に作る |
+
+ブラウザの場所は、環境変数 `SLIDES_BROWSER` でも指定できます。
 
 中身がページの下の帯にかかるか右にはみ出したスライドと、組めなかった数式は、ページ番号を報告し、終了コード 1 で終わります。
 
 ## Markdown の書き方
 [examples/example.md](examples/example.md) に一通りの例があります。
 
-- 行頭の `---` だけの行でスライドを区切る
+- 行頭の `---` だけの行でスライドを区切る（コードブロックの中の `---` は区切りにしない）
 - 1 枚目に `<!-- deck: 資料の名前 -->`、`<!-- author: 名前 -->`、`<!-- date: 日付 -->` を書く
 - スライドの中に `<!-- class: title -->` のように書くと、そのスライドにクラスが付く
   - `title`（表紙）、`divider`（章の扉）
@@ -40,6 +46,14 @@ mdslides talk.md --theme beamer -o talk_beamer.pdf
 - 定義・定理の囲みは `::: {.thm .def}` と `::: {.thm}`、見出しは `[…]{.name}`
 - 発表メモは HTML コメントで書く（PDF には出ない）
 - 画像は Markdown のファイルからの相対パスで書き、HTML に埋め込まれる
+- 段落の直後に空行なしで箇条書きを書ける。入れ子の箇条書きは 2 文字の字下げで書ける
+- 行頭から書いたインラインの `<svg>` は、そのまま HTML に出る
+
+### report テーマの違い
+report テーマは Python-Markdown 向けに書いた原稿と同じに組むため、pandoc の読み方を次のように変えています。
+- HTML のブロックの中は、`<div class="cols" markdown="1">` のように `markdown="1"` を付けたときだけ Markdown として読む
+- 画像だけの段落を図（`<figure>`）にしない。図に説明を付けるときは `<figure>` と `<figcaption>` を直接書く
+- 行頭の `(a)` や `a.` を番号付きの箇条書きにしない
 
 ## beamer テーマの和文フォント
 Windows の Noto Sans JP は可変フォントで、そのままでは Chromium が PDF に Type3 フォントで埋め込みます。

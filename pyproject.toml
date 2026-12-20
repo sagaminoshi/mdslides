@@ -6,7 +6,11 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "fonttools>=4.40",  # beamer テーマで、可変フォントの Noto Sans JP から太さを固定したフォントを作る
+    "pillow>=10",  # --png で、縦に並べたスライドの画像を 1 枚ずつに切る
 ]
+
+[dependency-groups]
+dev = ["pytest>=8"]
 
 [project.scripts]
 mdslides = "mdslides.build:main"

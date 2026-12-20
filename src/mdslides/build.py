@@ -1,10 +1,12 @@
 """Markdown から 16:9 のスライドの HTML と PDF を作る。
 
-使い方: mdslides talk.md [--theme beamer] [-o out.pdf] [--author 名前] [--date 日付]
-必要なもの: pandoc、Edge か Chrome。数式は同梱の katex/（KaTeX 0.16.11）で組む。
+使い方: mdslides talk.md [more.md ...] [--theme default|beamer|report] [-o out.pdf]
+                [--author 名前] [--date 日付] [--html-only] [--png]
+必要なもの: pandoc、Edge か Chrome（場所は環境変数 SLIDES_BROWSER でも指定できる）。
+数式は同梱の katex/（KaTeX 0.16.11）で組む。
 
 Markdown の書式:
-- 行頭の `---` だけの行でスライドを区切る。
+- 行頭の `---` だけの行でスライドを区切る（コードブロックの中は区切りにしない）。
 - 1 枚目に `<!-- deck: 資料の名前 -->` と書くと、各ページの下に資料の名前を出す。
   同じように `<!-- author: 名前 -->`、`<!-- date: 日付 -->` も書ける（beamer テーマのページの下に出る）。
 - スライドの中に `<!-- class: title -->` と書くと、そのスライドに CSS のクラスを付ける
@@ -13,6 +15,7 @@ Markdown の書式:
   （`<!-- section: -->` で消す。表紙と章の扉、beamer テーマでは出さない）。
 - 発表メモは HTML コメントで書く（PDF には出ない）。
 - 画像は Markdown のファイルからの相対パスで書く。
+- 段落の直後に空行なしで箇条書きを書ける。入れ子の箇条書きは 2 文字の字下げで書ける。
 
 中身がページの下の帯にかかるか、右にはみ出すスライドと、組めなかった数式があれば、
 報告して終了コード 1 で終わる。
@@ -65,7 +68,8 @@ PAGE = """<!doctype html>
 const errors = [];
 if (typeof katex === "undefined") {{
   errors.push("KaTeX を読み込めなかった");
-}} else document.querySelectorAll(".math").forEach((el) => {{
+}} else document.querySelectorAll("span.math").forEach((el) => {{
+  // pandoc の数式だけを組む（<div class="math"> のような、見た目のためのクラスは除く）
   const tex = el.textContent;
   try {{
     katex.render(tex, el, {{ displayMode: el.classList.contains("display"), throwOnError: true }});
@@ -180,6 +184,8 @@ class Theme:
     footer: Callable[[Deck, int, int], str]
     sections: bool = True  # 右上に章の名前を出すか
     fonts: Callable[[], str] = field(default=fonts_none)
+    # pandoc の Markdown の拡張の追加と削除（例: "-implicit_figures"）
+    extensions: str = ""
 
 
 THEMES = {
@@ -190,18 +196,57 @@ THEMES = {
         sections=False,
         fonts=fonts_noto_static,
     ),
+    # 技術報告書の体裁。章の扉は section クラス。Python-Markdown 向けに書いた原稿と同じに組むため、
+    # - 画像だけの段落を figure にしない（代替テキストが図の説明として表に出ないようにする）
+    # - 行頭の「(a)」「a.」を番号付きの箇条書きにしない（fancy_lists を切る）
+    # - HTML のブロックの中は、markdown="1" を付けたときだけ Markdown として読む
+    #   （<div class="step">1. 計画</div> の「1.」を番号付きの箇条書きにしない）
+    #   native_divs も切る。切らないと、HTML の <div> が pandoc の Div として読まれ、中が Markdown になる
+    "report": Theme(
+        css=["report.css"],
+        footer=footer_default,
+        sections=False,
+        extensions="-implicit_figures-fancy_lists-markdown_in_html_blocks+markdown_attribute-native_divs",
+    ),
 }
 
 
 # ---------- Markdown → pandoc ----------
 
 
+FENCE = re.compile(r"^\s*(```|~~~)")
+SEPARATOR = re.compile(r"^---\s*$")
+
+
+def split_slides(source: str) -> list[str]:
+    """`---` だけの行でスライドに分ける。コードブロックの中の `---` は区切りにしない。"""
+    chunks: list[list[str]] = [[]]
+    in_fence = False
+    for line in source.splitlines():
+        if FENCE.match(line):
+            in_fence = not in_fence
+        if not in_fence and SEPARATOR.match(line):
+            chunks.append([])
+        else:
+            chunks[-1].append(line)
+    return [c for c in ("\n".join(lines).strip() for lines in chunks) if c]
+
+
+SVG_BLOCK = re.compile(r"^<svg\b.*?</svg>[ \t]*$", flags=re.MULTILINE | re.DOTALL)
+
+
+def protect_svg(body: str) -> str:
+    """行頭から書いたインラインの SVG を、そのまま HTML に出す。
+
+    pandoc は <svg> を HTML のブロックと見なさず、中の行を段落にして図を壊すので、raw HTML で包む。"""
+    return SVG_BLOCK.sub(lambda m: f"```{{=html}}\n{m.group(0)}\n```", body)
+
+
 def to_pandoc_markdown(source: str, theme: Theme, deck: Deck) -> str:
     """スライドごとに pandoc の fenced div（.slide）で包む。
 
     deck の空の項目は、Markdown の deck、author、date の指定で埋める。"""
-    chunks = [c.strip() for c in re.split(r"^---\s*$", source, flags=re.MULTILINE)]
-    chunks = [c for c in chunks if c]
+    chunks = split_slides(source)
     for kind, value in DIRECTIVE.findall("\n".join(chunks)):
         if kind == "deck" and not deck.title:
             deck.title = value
@@ -217,7 +262,7 @@ def to_pandoc_markdown(source: str, theme: Theme, deck: Deck) -> str:
                 classes += value.split()
             elif kind == "section":
                 section = value
-        body = DIRECTIVE.sub("", chunk)
+        body = protect_svg(DIRECTIVE.sub("", chunk))
         header = ""
         if theme.sections and section and not {"title", "divider"} & set(classes):
             header = (
@@ -235,8 +280,10 @@ def to_pandoc_markdown(source: str, theme: Theme, deck: Deck) -> str:
 
 
 def find_browsers() -> list[str]:
+    """使えるブラウザの一覧。環境変数 SLIDES_BROWSER があれば、それを先頭に置く。"""
     found = []
-    for b in BROWSERS:
+    candidates = [os.environ["SLIDES_BROWSER"]] if os.environ.get("SLIDES_BROWSER") else []
+    for b in candidates + BROWSERS:
         path = b if Path(b).is_absolute() else shutil.which(b)
         if path and Path(path).exists() and path not in found:
             found.append(path)
@@ -459,11 +506,62 @@ def highlight_python(body: str) -> str:
     )
 
 
+# ---------- 確認用の PNG ----------
+
+PNG_STYLE = """<style>
+@media screen {
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .slide { margin: 0 !important; box-shadow: none !important; }
+}
+</style></head>"""
+
+
+def save_png(browser: str, page: Path, out_dir: Path, n_slides: int) -> None:
+    """スライドを 1 枚ずつ PNG にする。縦に並べたページを 1 枚の画像に撮り、720 px ごとに切る。"""
+    from PIL import Image
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("*.png"):
+        old.unlink()
+    shot_page = page.with_name(f".{page.stem}.png.html")
+    shot_page.write_text(
+        page.read_text(encoding="utf-8").replace("</head>", PNG_STYLE, 1), encoding="utf-8"
+    )
+    tall = out_dir / "_all.png"
+    try:
+        run_browser(
+            browser,
+            shot_page,
+            "--hide-scrollbars",
+            f"--window-size=1280,{720 * n_slides}",
+            f"--screenshot={tall}",
+        )
+    finally:
+        shot_page.unlink(missing_ok=True)
+    if not tall.exists():
+        print("PNG を作れなかった。")
+        return
+    with Image.open(tall) as image:
+        for i in range(n_slides):
+            image.crop((0, 720 * i, 1280, 720 * (i + 1))).save(out_dir / f"{i + 1:02d}.png")
+    tall.unlink()
+    print(f"{out_dir} に PNG を {n_slides} 枚作成した。")
+
+
 # ---------- 全体 ----------
 
 
-def build(source: Path, pdf: Path, theme_name: str, deck: Deck) -> int:
-    """source から pdf と、同じ名前の .html を作る。数式のエラーかはみ出しがあれば 1 を返す。"""
+def build(
+    source: Path,
+    pdf: Path,
+    theme_name: str,
+    deck: Deck,
+    html_only: bool = False,
+    png: bool = False,
+) -> int:
+    """source から pdf と、同じ名前の .html を作る。数式のエラーかはみ出しがあれば 1 を返す。
+
+    html_only なら PDF を作らない。png なら、確認用に 1 枚ずつの PNG を <pdf の名前>_png/ に作る。"""
     theme = THEMES[theme_name]
     markdown = to_pandoc_markdown(source.read_text(encoding="utf-8"), theme, deck)
     try:
@@ -471,7 +569,8 @@ def build(source: Path, pdf: Path, theme_name: str, deck: Deck) -> int:
             [
                 "pandoc",
                 "-f",
-                "markdown",
+                # 段落の直後の箇条書きを、空行がなくても箇条書きにする
+                "markdown+lists_without_preceding_blankline" + theme.extensions,
                 "-t",
                 "html5",
                 "--katex",
@@ -527,6 +626,14 @@ def build(source: Path, pdf: Path, theme_name: str, deck: Deck) -> int:
     for slide in found["overflow"]:
         print(f"はみ出し: スライド {slide}")
 
+    # f-string の中で同じ種類の引用符を使うのは Python 3.12 からなので、外で数える
+    n_slides = body.count('class="slide')
+    if png:
+        save_png(browser, out_html, pdf.with_name(f"{pdf.stem}_png"), n_slides)
+    if html_only:
+        print(f"{out_html} を作成した。")
+        return 1 if found["errors"] or found["overflow"] else 0
+
     # PDF をビューアーで開いたままだと、ブラウザは黙って書き込みに失敗し、古い PDF が残る。
     # 先に消して、消せなければ止める
     try:
@@ -536,8 +643,6 @@ def build(source: Path, pdf: Path, theme_name: str, deck: Deck) -> int:
     run_browser(browser, out_html, "--no-pdf-header-footer", f"--print-to-pdf={pdf}")
     if not pdf.exists():
         sys.exit(f"PDF ができなかった: {pdf}")
-    # f-string の中で同じ種類の引用符を使うのは Python 3.12 からなので、外で数える
-    n_slides = body.count('class="slide')
     print(f"{pdf} を作成した（{n_slides} 枚）。")
     return 1 if found["errors"] or found["overflow"] else 0
 
@@ -546,20 +651,33 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="mdslides", description="Markdown から 16:9 のスライドの HTML と PDF を作る。"
     )
-    parser.add_argument("source", type=Path, help="スライドの Markdown")
+    parser.add_argument("sources", nargs="+", type=Path, help="スライドの Markdown（複数可）")
     parser.add_argument(
-        "-o", "--output", type=Path, help="PDF の出力先（省略すると Markdown と同じ名前の .pdf）"
+        "-o",
+        "--output",
+        type=Path,
+        help="PDF の出力先（Markdown が 1 つのときだけ。省略すると Markdown と同じ名前の .pdf）",
     )
     parser.add_argument("--theme", choices=sorted(THEMES), default="default")
     parser.add_argument("--author", default="", help="Markdown の author の指定より優先する")
     parser.add_argument("--date", default="", help="Markdown の date の指定より優先する")
+    parser.add_argument("--html-only", action="store_true", help="HTML だけを作る（PDF は作らない）")
+    parser.add_argument(
+        "--png", action="store_true", help="確認用に、1 枚ずつの PNG も <PDF の名前>_png/ に作る"
+    )
     args = parser.parse_args(argv)
+    if args.output and len(args.sources) > 1:
+        parser.error("-o は Markdown が 1 つのときだけ使える。")
 
-    source = args.source.resolve()
-    if not source.exists():
-        sys.exit(f"{source} がない。")
-    pdf = (args.output or source.with_suffix(".pdf")).resolve()
-    sys.exit(build(source, pdf, args.theme, Deck(author=args.author, date=args.date)))
+    status = 0
+    for source in args.sources:
+        source = source.resolve()
+        if not source.exists():
+            sys.exit(f"{source} がない。")
+        pdf = (args.output or source.with_suffix(".pdf")).resolve()
+        deck = Deck(author=args.author, date=args.date)
+        status |= build(source, pdf, args.theme, deck, args.html_only, args.png)
+    sys.exit(status)
 
 
 if __name__ == "__main__":
