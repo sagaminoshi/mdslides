@@ -1,0 +1,721 @@
+/* スライドの見た目．1 ページ = 1280×720 px（16:9）．
+   数理系の講演資料の体裁：白地，定義・定理の囲み，囲みのない数式，罫線の少ない表．
+   本文 24px・表 21px を標準とし，入りきらないページだけ snug（22px）か tight（行間も狭い）にする． */
+:root {
+  --ink: #1a1a1a;
+  --muted: #5a5f66;
+  --accent: #1b365d; /* 濃い紺（見出し，定理の名前と左の線） */
+  --block: #f2f4f7; /* 定義・定理の囲みの地 */
+  --rule: #b9bec5;
+  --hair: #e3e6ea; /* 表の行の間の細い線 */
+  --mark: #f8d78a; /* 表の中で目立たせる値の地．投影しても見分けられる濃さにする */
+  --bg: #ffffff;
+}
+
+@page {
+  size: 1280px 720px;
+  margin: 0;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  /* 欧文・数字を先に，和文を後に置く（和欧混植） */
+  font-family: "IBM Plex Sans", "Bahnschrift", "IBM Plex Sans JP", "Yu Gothic Medium", "Yu Gothic", "Meiryo", sans-serif;
+  /* Bahnschrift の標準の太さは和文より重く見えるので，本文は 300 にする */
+  font-weight: 300;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.slide {
+  position: relative;
+  box-sizing: border-box;
+  width: 1280px;
+  height: 720px;
+  padding: 40px 64px 56px;
+  overflow: hidden;
+  break-after: page;
+  font-size: 24px;
+  line-height: 1.7;
+  /* 日本語を文節で改行する */
+  word-break: auto-phrase;
+}
+
+.slide:last-of-type {
+  break-after: auto;
+}
+
+@media screen {
+  body {
+    background: #e9ecf0;
+  }
+  .slide {
+    margin: 16px auto;
+    background: var(--bg);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  }
+  .slide[data-overflow] {
+    outline: 4px solid #8b2635;
+  }
+}
+
+/* ---------- 文字 ---------- */
+
+/* スライドの見出し */
+h1 {
+  margin: 0 0 20px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--accent);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--accent);
+}
+
+/* 章の名前（スライドの右上） */
+.sec {
+  position: absolute;
+  top: 16px;
+  right: 64px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+h3 {
+  margin: 12px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+p {
+  margin: 12px 0;
+}
+
+ul,
+ol {
+  margin: 10px 0;
+  padding-left: 1.3em;
+}
+
+li {
+  margin: 10px 0;
+}
+
+strong {
+  font-weight: 700;
+}
+
+code {
+  font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace;
+  font-size: 0.88em;
+  background: var(--block);
+  padding: 1px 4px;
+}
+
+/* コードの抜粋 */
+pre {
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: var(--block);
+  border-left: 3px solid var(--rule);
+  font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: pre;
+  word-break: normal;
+}
+
+pre code {
+  font-size: inherit;
+  background: none;
+  padding: 0;
+}
+
+/* Python のコードの色分け．VS Code の Light+ テーマの配色（mdslides の highlight_python が class を付ける） */
+.py-control { color: #af00db; }  /* for，if，return，import */
+.py-storage { color: #0000ff; }  /* def，class，in，or，None，f 文字列の f と {} */
+.py-function { color: #795e26; } /* 関数名（定義と呼び出し，組み込み関数） */
+.py-class { color: #267f99; }    /* クラス名 */
+.py-variable { color: #001080; } /* 変数，引数，属性 */
+.py-constant { color: #0070c1; } /* 大文字だけの名前 */
+.py-string { color: #a31515; }
+.py-number { color: #098658; }
+.py-comment { color: #008000; }
+
+/* ---------- 数式（KaTeX） ---------- */
+
+.katex {
+  font-size: 1.08em;
+}
+
+.katex-display {
+  margin: 0.4em 0;
+}
+
+/* 数式の中の和文は，本文と同じゴシック体で組む */
+.katex .cjk_fallback {
+  font-family: "Yu Gothic Medium", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 0.85em;
+}
+
+/* 途中で折り返さない語句 */
+.nw {
+  white-space: nowrap;
+}
+
+/* 別行立ての数式と，その下の記号の説明．囲まない */
+.formula {
+  margin: 8px 0;
+}
+
+.formula p {
+  margin: 0;
+}
+
+.formula .katex-display {
+  margin: 4px 0;
+}
+
+.formula .katex-display > .katex {
+  font-size: 1.15em;
+}
+
+.where {
+  display: block;
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+.formula .where {
+  padding-left: 1.5em;
+}
+
+/* ---------- ページの冒頭の 1 行：前のページからのつながりと，このページの結論 ---------- */
+
+.lead {
+  margin: 0 0 16px;
+  color: var(--accent);
+}
+
+.lead p {
+  margin: 0;
+}
+
+/* ---------- 定義・定理・命題・系（囲み）と，注意・証明（囲まない） ---------- */
+
+.thm {
+  margin: 18px 0;
+  padding: 12px 22px 14px;
+  background: var(--block);
+  border-left: 3px solid var(--accent);
+}
+
+/* 定義は左の線をグレーにして，定理と区別する */
+.thm.def {
+  border-left-color: var(--muted);
+}
+
+.thm p,
+.rem p {
+  margin: 2px 0;
+}
+
+/* 名前は文の頭に続けて置く（「定理 3　……」） */
+.thm .name,
+.rem .name {
+  margin-right: 0.9em;
+  font-weight: 700;
+}
+
+.thm .name {
+  color: var(--accent);
+}
+
+.thm.def .name {
+  color: var(--ink);
+}
+
+.thm .katex-display {
+  margin: 6px 0 4px;
+}
+
+/* 囲みの中の番号付きリストは，本文より字下げする */
+.thm ol {
+  padding-left: 2.6em;
+}
+
+.rem {
+  margin: 16px 0;
+}
+
+.rem .katex-display {
+  margin: 4px 0;
+}
+
+/* 証明の終わりの記号 */
+.proof p:last-child::after {
+  content: "\25A1";
+  margin-left: 0.8em;
+}
+
+/* ---------- 表：上下の線と見出しの下の線だけを引く ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 21px;
+  line-height: 1.5;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font-weight: 700;
+  border-bottom: 1px solid var(--ink);
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+/* 数値の表：中央にそろえる */
+.num th,
+.num td {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.num td:first-child,
+.num th:first-child {
+  text-align: left;
+}
+
+/* 最初の列を途中で折り返さない */
+.keep-label td:first-child {
+  white-space: nowrap;
+}
+
+mark,
+.mark {
+  background: var(--mark);
+  color: inherit;
+  padding: 0 3px;
+}
+
+/* ---------- 2 段組み（図と，その説明を並べる場合だけ使う） ---------- */
+
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.cols > * {
+  min-width: 0;
+}
+
+/* 左にコード，右に対応する式を置く */
+.cols.code-left {
+  grid-template-columns: 3fr 2fr;
+  gap: 24px;
+}
+
+/* 左に縦向きの回路図，右に表を置く．表の上の余白と行の高さは，図の破線の位置
+   （make_figs.py の TOP と state_preparation の step）に合わせる（38 + 46 = TOP） */
+.cols.circuit-left {
+  grid-template-columns: 420px 1fr;
+  gap: 24px;
+}
+.slide .cols.circuit-left img.figure {
+  width: 420px;
+  max-height: none;
+}
+.slide .cols.circuit-left table {
+  margin: 38px 0 0;
+}
+.slide .cols.circuit-left tr {
+  height: 80px;
+}
+.slide .cols.circuit-left thead tr {
+  height: 46px;
+}
+.slide .cols.circuit-left td {
+  vertical-align: middle;
+}
+.slide .cols.circuit-left td:nth-child(2) {
+  white-space: nowrap;
+}
+
+/* 左に縦向きの全体回路，右に箇条書きを置く */
+.cols.full-circuit-left {
+  grid-template-columns: 580px 1fr;
+  gap: 24px;
+}
+.slide .cols.full-circuit-left img.figure {
+  width: 580px;
+  max-height: none;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart text {
+  font-family: "Bahnschrift", "Yu Gothic Medium", "Yu Gothic", "Meiryo", sans-serif;
+}
+
+/* ---------- 中身の少ないページ：文字と行間を広げる ---------- */
+
+.slide.loose {
+  font-size: 24px;
+  line-height: 1.7;
+}
+
+.slide.loose li {
+  margin: 10px 0;
+}
+
+.slide.loose table {
+  font-size: 21px;
+  line-height: 1.5;
+  margin: 14px 0;
+}
+
+.slide.loose th,
+.slide.loose td {
+  padding: 10px 14px;
+}
+
+.slide.loose .thm,
+.slide.loose .rem,
+.slide.loose .formula {
+  margin: 16px 0;
+  line-height: 1.6;
+}
+
+.slide.loose .where {
+  font-size: 21px;
+}
+
+/* ---------- 余白のあるページ：文字の大きさは変えず，行間とブロックの間隔だけ広げる ---------- */
+
+.slide.airy {
+  line-height: 1.75;
+}
+
+.slide.airy li {
+  margin: 8px 0;
+}
+
+.slide.airy .lead,
+.slide.airy .thm,
+.slide.airy .rem,
+.slide.airy .formula {
+  margin-top: 16px;
+  margin-bottom: 16px;
+  line-height: 1.7;
+}
+
+.slide.airy table {
+  margin: 16px 0;
+  line-height: 1.6;
+}
+
+.slide.airy th,
+.slide.airy td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.slide.airy2 {
+  line-height: 2;
+}
+
+.slide.airy2 li {
+  margin: 14px 0;
+}
+
+.slide.airy2 .lead,
+.slide.airy2 .thm,
+.slide.airy2 .rem,
+.slide.airy2 .formula {
+  margin-top: 24px;
+  margin-bottom: 24px;
+  line-height: 1.9;
+}
+
+.slide.airy2 table {
+  margin: 24px 0;
+  line-height: 1.75;
+}
+
+.slide.airy2 th,
+.slide.airy2 td {
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+
+.slide.airy3 {
+  line-height: 2.2;
+}
+
+.slide.airy3 li {
+  margin: 20px 0;
+}
+
+.slide.airy3 .lead,
+.slide.airy3 .thm,
+.slide.airy3 .rem,
+.slide.airy3 .formula {
+  margin-top: 36px;
+  margin-bottom: 36px;
+  line-height: 2.1;
+}
+
+.slide.airy3 table {
+  margin: 36px 0;
+  line-height: 1.9;
+}
+
+.slide.airy3 th,
+.slide.airy3 td {
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+/* 箇条書きのページ：項目の中は詰め，項目の間を空ける */
+.slide.items {
+  line-height: 1.55;
+}
+
+.slide.items li {
+  margin: 34px 0;
+}
+
+.slide.refs.airy p {
+  margin: 18px 0;
+  line-height: 1.7;
+}
+
+/* ---------- 表紙 ---------- */
+
+.slide.title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px 110px;
+}
+
+.slide.title h1 {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  font-size: 40px;
+}
+
+.slide.title p {
+  font-size: 24px;
+  color: var(--muted);
+}
+
+.slide.title .author {
+  display: block;
+  margin-top: 28px;
+  color: var(--ink);
+}
+
+.slide.title footer {
+  display: none;
+}
+
+/* ---------- 章の扉：章の名前と，内容を示す 1 行だけを置く ---------- */
+
+.slide.divider {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px 110px;
+}
+
+.slide.divider h1 {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  font-size: 36px;
+}
+
+.slide.divider p {
+  color: var(--muted);
+}
+
+/* ---------- 参考文献 ---------- */
+
+.refs p {
+  margin: 12px 0;
+  padding-left: 2.2em;
+  text-indent: -2.2em;
+  font-size: 21px;
+  line-height: 1.5;
+}
+
+/* ---------- ページの下：資料の名前とページ番号 ---------- */
+
+footer {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  bottom: 16px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hair);
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 論文から引用した図．枠に収まるように縮め，下に出典を小さく添える */
+.slide figure {
+  margin: 0;
+}
+.slide figure img.figure {
+  display: block;
+  max-width: 100%;
+  max-height: 440px;
+  margin: 0 auto;
+}
+.slide figure figcaption {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 横長の図（回路図，グラフ）：ページの幅いっぱいに置く */
+.slide figure img.figure.wide {
+  width: 100%;
+  max-height: 330px;
+  object-fit: contain;
+}
+
+/* ---------- 標準では入りきらないページ ---------- */
+
+/* snug：文字を 22px にし，行間とブロックの間隔を少し狭める */
+.slide.snug {
+  font-size: 22px;
+  line-height: 1.6;
+}
+.slide.snug h1 { margin-bottom: 16px; }
+.slide.snug p { margin: 8px 0; }
+.slide.snug ul,
+.slide.snug ol { margin: 8px 0; }
+.slide.snug li { margin: 7px 0; }
+.slide.snug .lead { margin: 0 0 12px; }
+.slide.snug .lead p { margin: 0; }
+.slide.snug .where { font-size: 19px; line-height: 1.5; }
+.slide.snug .thm { margin: 12px 0; padding: 9px 20px 11px; }
+.slide.snug .rem { margin: 12px 0; }
+.slide.snug .thm p,
+.slide.snug .rem p { margin: 2px 0; }
+.slide.snug table { margin: 12px 0; font-size: 19px; line-height: 1.45; }
+.slide.snug th,
+.slide.snug td { padding: 7px 12px; }
+
+/* tight：snug でも入らないページ */
+.slide.tight {
+  font-size: 22px;
+  line-height: 1.5;
+}
+.slide.tight h1 { margin-bottom: 14px; }
+.slide.tight p { margin: 6px 0; }
+.slide.tight ul,
+.slide.tight ol { margin: 6px 0; }
+.slide.tight li { margin: 4px 0; }
+.slide.tight .lead { margin: 0 0 10px; }
+.slide.tight .lead p { margin: 0; }
+.slide.tight .where { font-size: 19px; line-height: 1.45; }
+.slide.tight .thm { margin: 10px 0; padding: 8px 20px 10px; }
+.slide.tight .rem { margin: 8px 0; }
+.slide.tight .thm p,
+.slide.tight .rem p { margin: 2px 0; }
+.slide.tight table { margin: 10px 0; font-size: 19px; line-height: 1.4; }
+.slide.tight th,
+.slide.tight td { padding: 6px 12px; }
+
+/* 行の多い表のページ */
+.slide.dense table {
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+.slide.dense th,
+.slide.dense td {
+  padding: 3px 8px;
+}
+.slide.dense .where {
+  font-size: 16px;
+}
+.slide figure img.figure.mid {
+  max-height: 295px;
+}
+
+/* 行の多い表のページで余白があるとき：表の文字は小さいまま，行の上下を広げる */
+.slide.dense.airy th,
+.slide.dense.airy td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.slide.dense.airy2 th,
+.slide.dense.airy2 td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.slide.dense.airy3 th,
+.slide.dense.airy3 td {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+/* 文字を詰めたページ（snug）で余白があるとき：文字の大きさは変えず，行間とブロックの間隔を広げる */
+.slide.snug.airy { line-height: 1.7; }
+.slide.snug.airy li { margin: 10px 0; }
+.slide.snug.airy .lead,
+.slide.snug.airy .thm,
+.slide.snug.airy .rem { margin-top: 16px; margin-bottom: 16px; }
+.slide.snug.airy table { margin: 16px 0; }
+.slide.snug.airy th,
+.slide.snug.airy td { padding-top: 9px; padding-bottom: 9px; }
+
+.slide.snug.airy2 { line-height: 1.8; }
+.slide.snug.airy2 li { margin: 14px 0; }
+.slide.snug.airy2 .lead,
+.slide.snug.airy2 .thm,
+.slide.snug.airy2 .rem { margin-top: 22px; margin-bottom: 22px; }
+.slide.snug.airy2 table { margin: 22px 0; }
+.slide.snug.airy2 th,
+.slide.snug.airy2 td { padding-top: 12px; padding-bottom: 12px; }
+
+.slide.snug.airy3 { line-height: 1.9; }
+.slide.snug.airy3 li { margin: 20px 0; }
+.slide.snug.airy3 .lead,
+.slide.snug.airy3 .thm,
+.slide.snug.airy3 .rem { margin-top: 30px; margin-bottom: 30px; }
+.slide.snug.airy3 table { margin: 30px 0; }
+.slide.snug.airy3 th,
+.slide.snug.airy3 td { padding-top: 15px; padding-bottom: 15px; }

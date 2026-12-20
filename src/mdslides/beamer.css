@@ -1,0 +1,248 @@
+/* Beamer 風の体裁．default.css の後に重ねて，見た目だけを上書きする（mdslides --theme beamer）．
+   参考：Beamer の標準テーマ（default）と外部テーマ infolines のページの下の 3 つの箱，
+   内部テーマ rounded（箇条書きの玉，角の丸いブロック），標準の structure の青（#3333b2）．
+   文字は，欧文と数字が Computer Modern Sans（KaTeX に同梱の KaTeX_SansSerif），和文が Noto Sans JP．
+   Noto Sans JP は原ノ味ゴシックと字形がほぼ同じ．Windows の Noto Sans JP は可変フォントで，
+   そのままでは Chromium が PDF に Type3 で埋め込むので，mdslides が太さを固定したフォントを作り，
+   "Noto Sans JP Static" という名前で読み込ませる．
+   Beamer の和文の資料では和文が欧文の 0.96 倍程度なので，本文の欧文を 4% 大きくしてそろえる．
+   和文の約物（，．・（）「」）は前後の空きを詰める（palt）．全角幅のままだと空きが大きく見えるため．
+   数式も Beamer の既定と同じく，文字を sans serif のイタリックにする．
+   色の値は Beamer の定義を写したものではなく，見た目を寄せた近似． */
+
+/* 本文の欧文．数式（.katex）の大きさは変えないので，KaTeX_SansSerif とは別の名前にする */
+@font-face {
+  font-family: "CMSS Text";
+  font-weight: 400;
+  font-style: normal;
+  src: url("katex/fonts/KaTeX_SansSerif-Regular.woff2") format("woff2");
+  size-adjust: 104%;
+}
+
+@font-face {
+  font-family: "CMSS Text";
+  font-weight: 700;
+  font-style: normal;
+  src: url("katex/fonts/KaTeX_SansSerif-Bold.woff2") format("woff2");
+  size-adjust: 104%;
+}
+
+@font-face {
+  font-family: "CMSS Text";
+  font-weight: 400;
+  font-style: italic;
+  src: url("katex/fonts/KaTeX_SansSerif-Italic.woff2") format("woff2");
+  size-adjust: 104%;
+}
+
+:root {
+  --structure: #3333b2;   /* Beamer の既定の structure */
+  --accent: #3333b2;
+  --block-title: #d9d9f2; /* ブロックの見出しの地 */
+  --block: #ededf8;       /* ブロックの本文の地 */
+  --foot-1: #4747ba;      /* ページの下の左の箱（著者） */
+  --foot-2: #8484d1;      /* 中央の箱（資料の名前） */
+  --foot-3: #b4b4e4;      /* 右の箱（日付とページ番号） */
+}
+
+html,
+body {
+  font-family: "CMSS Text", "Noto Sans JP Static", "Yu Gothic Medium", "Yu Gothic", sans-serif;
+  font-weight: 400;
+  font-feature-settings: "palt";
+}
+
+/* 数式：文字と数字を sans serif にする．sans serif にない記号（ギリシャ文字の小文字，∈，⊕ など）は
+   KaTeX の通常のフォントで組まれる */
+.katex {
+  font-family: "KaTeX_SansSerif", "KaTeX_Main", serif;
+}
+
+.katex .mathnormal {
+  font-family: "KaTeX_SansSerif", "KaTeX_Math", serif;
+  font-style: italic;
+}
+
+.katex .cjk_fallback {
+  font-family: "Noto Sans JP Static", "Yu Gothic Medium", "Yu Gothic", sans-serif;
+}
+
+.slide {
+  padding: 28px 64px 56px;
+}
+
+.sec {
+  display: none;
+}
+
+/* ---------- フレームタイトル：左上に青の文字だけを置く ---------- */
+
+h1 {
+  margin: 0 0 20px;
+  padding: 0;
+  border-bottom: none;
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--structure);
+}
+
+h3 {
+  color: var(--structure);
+}
+
+/* ---------- ブロック：見出しの帯と本文の地．角を丸め，薄い影を付ける ----------
+   snug や tight のページは default.css で .thm の余白を詳しい指定で上書きしているので，ここは !important で固定する */
+
+.slide .thm {
+  padding: 0 20px 10px !important;
+  border-left: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--block);
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.slide .thm > :first-child {
+  margin-top: 0 !important;
+}
+
+.slide .thm .name,
+.slide .thm.def .name {
+  display: block;
+  margin: 0 -20px 8px;
+  padding: 5px 20px;
+  background: var(--block-title);
+  color: var(--structure);
+  font-weight: 400;
+}
+
+.slide .thm .name + br {
+  display: none;
+}
+
+/* ---------- 箇条書きの記号：青の玉（内部テーマ rounded の ball） ---------- */
+
+.slide ul {
+  list-style: none;
+}
+
+.slide ul > li {
+  position: relative;
+}
+
+.slide ul > li::before {
+  content: "";
+  position: absolute;
+  left: -1em;
+  top: 0.6em;
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #c4c4ee 0%, var(--structure) 50%, #16164d 100%);
+}
+
+.slide ol {
+  list-style: none;
+  counter-reset: item;
+  padding-left: 1.7em;
+}
+
+.slide ol > li {
+  position: relative;
+  counter-increment: item;
+}
+
+.slide ol > li::before {
+  content: counter(item);
+  position: absolute;
+  left: -1.6em;
+  top: 0.32em;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #a9a9e6 0%, var(--structure) 50%, #16164d 100%);
+  color: #fff;
+  font-size: 0.72em;
+  line-height: 1.15em;
+  text-align: center;
+}
+
+/* ---------- 表紙：中央に寄せ，題名は青の文字だけ ---------- */
+
+.slide.title {
+  align-items: center;
+  text-align: center;
+}
+
+.slide.title h1 {
+  margin: 0 0 24px;
+  padding: 0;
+  font-size: 38px;
+  line-height: 1.4;
+}
+
+.slide.title p {
+  margin: 6px 0;
+  color: var(--ink);
+}
+
+.slide.title .author {
+  margin-top: 36px;
+}
+
+/* ---------- 章の扉：中央に青の文字で章の名前 ---------- */
+
+.slide.divider {
+  align-items: center;
+  text-align: center;
+}
+
+.slide.divider h1 {
+  margin: 0 0 18px;
+  padding: 0;
+  font-size: 36px;
+}
+
+/* ---------- ページの下：infolines の 3 つの箱 ---------- */
+
+footer,
+.slide.title footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26px;
+  padding: 0;
+  border-top: none;
+  display: flex;
+  justify-content: flex-start;
+  font-size: 14px;
+  line-height: 26px;
+  color: #fff;
+}
+
+footer > span {
+  width: 33.333%;
+  box-sizing: border-box;
+  padding: 0 24px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+footer .fl {
+  background: var(--foot-1);
+  text-align: center;
+}
+
+footer .fc {
+  background: var(--foot-2);
+  text-align: center;
+}
+
+footer .fr {
+  display: flex;
+  justify-content: flex-end;
+  gap: 40px;
+  background: var(--foot-3);
+  color: #000;
+}

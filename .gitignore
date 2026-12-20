@@ -1,0 +1,11 @@
+# 出力
+*.pdf
+examples/*.html
+*-debug.html
+.*.mdslides.html
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+dist/
